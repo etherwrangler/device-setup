@@ -1,0 +1,43 @@
+---
+- name: Check whether Homebrew is installed on macOS
+  ansible.builtin.stat:
+    path: "{{ '/opt/homebrew/bin/brew' if ansible_facts['machine'] == 'arm64' else '/usr/local/bin/brew' }}"
+    follow: true
+  register: homebrew_macos_brew
+
+- name: Install Homebrew on macOS
+  when: not homebrew_macos_brew.stat.exists
+  block:
+    - name: Check processor support for the Homebrew installer
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['machine'] == "arm64"
+        fail_msg: "The official Homebrew shell installer requires Apple Silicon for a fresh macOS installation."
+
+    - name: Prepare the Homebrew prefix
+      ansible.builtin.file:
+        path: /opt/homebrew
+        state: directory
+        owner: "{{ ansible_facts['user_id'] }}"
+        mode: "0755"
+      become: true
+
+    - name: Download and run the official Homebrew installer
+      when: not ansible_check_mode
+      become: false
+      block:
+        - name: Download the Homebrew installer
+          ansible.builtin.uri:
+            url: https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+            return_content: true
+          register: homebrew_macos_installer
+
+        - name: Run the Homebrew installer
+          ansible.builtin.command:
+            argv:
+              - /bin/bash
+            stdin: "{{ homebrew_macos_installer.content }}"
+            creates: /opt/homebrew/bin/brew
+          environment:
+            NONINTERACTIVE: "1"
+            HOMEBREW_NO_SUDO: "1"

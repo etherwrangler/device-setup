@@ -1,0 +1,83 @@
+---
+- name: Check if Homebrew is installed
+  ansible.builtin.stat:
+    path: /home/linuxbrew/.linuxbrew/bin/brew
+  register: homebrew_linuxbrew_bin
+
+- name: Install Homebrew and pre-requisites
+  when: not homebrew_linuxbrew_bin.stat.exists
+  block:
+    - name: Install pre-requisites via apt
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - procps
+          - curl
+          - file
+          - git
+        state: present
+        update_cache: true
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Install pre-requisites via dnf
+      ansible.builtin.dnf:
+        name:
+          - "@Development Tools"
+          - procps-ng
+          - curl
+          - file
+        state: present
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Install pre-requisites via pacman
+      community.general.pacman:
+        name:
+          - base-devel
+          - procps-ng
+          - curl
+          - file
+          - git
+        state: present
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+
+    - name: Prepare the Homebrew prefix
+      ansible.builtin.file:
+        path: /home/linuxbrew/.linuxbrew
+        state: directory
+        owner: "{{ ansible_facts['user_id'] }}"
+        mode: "0755"
+      become: true
+
+    - name: Install Homebrew and clean up on failure
+      block:
+        - name: Run the official Homebrew installer
+          ansible.builtin.shell: |
+            installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" &&
+              /bin/bash -c "$installer"
+          environment:
+            NONINTERACTIVE: "1"
+          args:
+            creates: /home/linuxbrew/.linuxbrew/bin/brew
+          become: false
+
+      rescue:
+        - name: Check whether the installer left a symlink
+          ansible.builtin.stat:
+            path: /home/linuxbrew/.linuxbrew/bin/brew
+            follow: false
+          register: homebrew_failed_brew_path
+
+        - name: Remove the symlink left by the failed installer
+          ansible.builtin.file:
+            path: /home/linuxbrew/.linuxbrew/bin/brew
+            state: absent
+          when:
+            - homebrew_failed_brew_path.stat.islnk | default(false)
+            - (homebrew_failed_brew_path.stat.lnk_source | default('')) == '/home/linuxbrew/.linuxbrew/Homebrew/bin/brew'
+
+        - name: Report the Homebrew installer failure
+          ansible.builtin.fail:
+            msg: "{{ ansible_failed_result.stderr | default(ansible_failed_result.msg, true) }}"

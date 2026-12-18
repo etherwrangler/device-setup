@@ -1,0 +1,60 @@
+- name: Provision Host Environment
+  hosts: localhost
+  vars_files:
+    - "vars/packages.yml"
+  tasks:
+    - name: Check Ubuntu package repositories
+      when: ansible_facts['distribution'] == "Ubuntu"
+      block:
+        - name: List Ubuntu APT index components
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/apt-get
+              - indextargets
+              - --format
+              - "$(ORIGIN) $(COMPONENT)"
+              - "Created-By: Packages"
+          register: ubuntu_apt_index_targets
+          changed_when: false
+          check_mode: false
+
+        - name: Require the Ubuntu universe package index
+          ansible.builtin.assert:
+            that:
+              - "'Ubuntu universe' in ubuntu_apt_index_targets.stdout_lines"
+            fail_msg: >-
+              Ubuntu's universe package index is unavailable. Run bootstrap.sh
+              to enable universe and refresh APT, or enable universe in the
+              Ubuntu APT sources and run sudo apt-get update.
+            quiet: true
+
+    - name: Install Linux Packages
+      ansible.builtin.package:
+        name: >-
+          {{ linux_common_packages
+          + linux_distro_packages[ansible_facts['distribution']] }}
+        state: present
+      when: ansible_facts['system'] == "Linux"
+      become: true
+
+    - name: Install Homebrew
+      ansible.builtin.include_role:
+        name: homebrew
+
+    - name: Install Homebrew Common Packages
+      community.general.homebrew:
+        name: "{{ homebrew_common_packages }}"
+        state: present
+      when: ansible_facts['system'] in ['Linux', 'Darwin']
+
+    - name: Install Homebrew macOS Packages
+      community.general.homebrew:
+        name: "{{ homebrew_mac_packages }}"
+        state: present
+      when: ansible_facts['system'] == "Darwin"
+
+    - name: Install Homebrew macOS Casks
+      community.general.homebrew_cask:
+        name: "{{ homebrew_mac_casks }}"
+        state: present
+      when: ansible_facts['system'] == "Darwin"

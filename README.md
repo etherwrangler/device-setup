@@ -1,19 +1,51 @@
-# Etherwrangler Environment Collection
+# Device Setup
 
-This repository contains the `etherwrangler.environment` Ansible Collection.  This collection is for setting up all the system level settings and packages on a new device for me.  My [dotfiles](https://github.com/etherwrangler/dotfiles) repository completes the setup.
+This Ansible playbook installs software on a new device before I apply my
+[dotfiles](https://github.com/etherwrangler/dotfiles) with chezmoi.
 
-## Using this collection
+## Provisioning a device
 
-### Linux
+### Simple Install
 
-This has been tested on [Fedora 25](fedora-25.md) using the configuration in the [install](fedora-25.md) document.
+This method is supported on Debian, Ubuntu, Fedora, Arch Linux, and macOS.  It can be run on a fresh install (minimal) and will install Git, Ansible, and on macOS, Homebrew.  It also enables the Ubuntu Universe Repository.
 
-### MacOS
+From your home directory download and run the script with either `curl` or `wget`.
 
-## Release notes
+```sh
+curl -fsSL https://raw.githubusercontent.com/etherwrangler/device-setup/main/bootstrap.sh -o bootstrap.sh &&
+    bash bootstrap.sh &&
+    cd ~/code/device-setup
+```
 
-See the
-[changelog](https://github.com/ansible-collections/etherwrangler.environment/tree/main/CHANGELOG.rst).
+```sh
+wget -O bootstrap.sh https://raw.githubusercontent.com/etherwrangler/device-setup/main/bootstrap.sh &&
+    bash bootstrap.sh &&
+    cd ~/code/device-setup
+```
+
+On a fresh Mac, finish the Command Line Tools installation if a dialog opens,
+then rerun the same downloaded script. If your current shell needs Homebrew on
+its PATH, run the `shellenv` command printed by the script.
+
+The script clones the repo into `~/code/device-setup` or reuses the checkout
+there. It removes the downloaded copy when setup succeeds. You can also run
+`bash bootstrap.sh` from an existing clone. The copy tracked by Git stays in
+the checkout.
+
+The final `cd` moves your terminal into the checkout. To provision the device, run the playbook from there.
+
+```sh
+ansible-playbook site.yml -K
+```
+
+After provisioning, load Homebrew in your current shell so you can run chezmoi.
+On Linux, use `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.
+
+## OS Specific Build Notes
+
+### Fedora 25
+
+[Fedora 25 setup instructions](fedora-25.md)
 
 ## Licensing
 
