@@ -1,0 +1,4 @@
+---
+device_setup_desktop_apps: false
+device_setup_kde: false
+device_setup_libvirt: false

@@ -31,18 +31,6 @@
       become: true
       when: ansible_facts['os_family'] == "RedHat"
 
-    - name: Install pre-requisites via pacman
-      community.general.pacman:
-        name:
-          - base-devel
-          - procps-ng
-          - curl
-          - file
-          - git
-        state: present
-      become: true
-      when: ansible_facts['os_family'] == "Archlinux"
-
     - name: Prepare the Homebrew prefix
       ansible.builtin.file:
         path: /home/linuxbrew/.linuxbrew

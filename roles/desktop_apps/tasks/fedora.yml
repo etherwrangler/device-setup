@@ -1,0 +1,30 @@
+---
+- name: Install the DNF bindings required by the Copr module
+  ansible.builtin.dnf:
+    name: python3-dnf
+    state: present
+
+- name: Enable the WezTerm nightly Copr
+  community.general.copr:
+    name: wezfurlong/wezterm-nightly
+    state: enabled
+
+- name: Add the Microsoft VS Code RPM repository
+  ansible.builtin.yum_repository:
+    name: code
+    file: vscode
+    description: Visual Studio Code
+    baseurl: https://packages.microsoft.com/yumrepos/vscode
+    gpgkey: https://packages.microsoft.com/keys/microsoft.asc
+    gpgcheck: true
+    enabled: true
+    state: present
+
+- name: Install Fedora desktop packages
+  ansible.builtin.dnf:
+    name:
+      - code
+      - firefox
+      - remmina
+      - wezterm
+    state: present

@@ -1,0 +1,39 @@
+---
+- name: Install the Python library required to manage APT sources
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Add the Microsoft VS Code APT repository
+  ansible.builtin.deb822_repository:
+    name: vscode
+    types: [deb]
+    uris: https://packages.microsoft.com/repos/code
+    suites: stable
+    components: main
+    architectures: [amd64, arm64]
+    signed_by: https://packages.microsoft.com/keys/microsoft.asc
+    state: present
+  register: desktop_apps_vscode_repository
+
+- name: Add the WezTerm APT repository
+  ansible.builtin.deb822_repository:
+    name: wezterm
+    types: [deb]
+    uris: https://apt.fury.io/wez/
+    suites: "*"
+    components: "*"
+    signed_by: https://apt.fury.io/wez/gpg.key
+    state: present
+  register: desktop_apps_wezterm_repository
+
+- name: Install Debian and Ubuntu desktop packages
+  ansible.builtin.apt:
+    name:
+      - code
+      - "{{ 'firefox-esr' if ansible_facts['distribution'] == 'Debian' else 'firefox' }}"
+      - remmina
+      - wezterm
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ 0 if (desktop_apps_vscode_repository.changed or desktop_apps_wezterm_repository.changed) else 3600 }}"

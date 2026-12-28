@@ -7,7 +7,7 @@ This Ansible playbook installs software on a new device before I apply my
 
 ### Simple Install
 
-This method is supported on Debian, Ubuntu, Fedora, Arch Linux, and macOS.  It can be run on a fresh install (minimal) and will install Git, Ansible, and on macOS, Homebrew.  It also enables the Ubuntu Universe Repository.
+This method is supported on Debian, Ubuntu, Fedora, and macOS.  It can be run on a fresh install (minimal) and will install Git, Ansible, and on macOS, Homebrew.  It also enables the Ubuntu Universe Repository.
 
 From your home directory download and run the script with either `curl` or `wget`.
 
@@ -37,6 +37,21 @@ The final `cd` moves your terminal into the checkout. To provision the device, r
 ```sh
 ansible-playbook site.yml -K
 ```
+
+### Optional Linux features
+
+Copy `vars/role_default.yml` to `vars/role_local.yml` and set the variables
+for the features you want to `true`. The playbook loads the local file when
+present and falls back to the defaults file otherwise. Git ignores the local
+file. Any omitted feature defaults to `false`.
+
+```sh
+cp vars/role_default.yml vars/role_local.yml
+```
+
+- `device_setup_desktop_apps` installs various desktop applications.
+- `device_setup_kde` installs KDE Plasma.
+- `device_setup_libvirt` installs libvirt and its desktop management tools.
 
 After provisioning, load Homebrew in your current shell so you can run chezmoi.
 On Linux, use `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.

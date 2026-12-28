@@ -1,0 +1,15 @@
+---
+- name: Install KDE Plasma packages
+  become: true
+  block:
+    - name: Install the Fedora KDE desktop group
+      ansible.builtin.dnf:
+        name: "@kde-desktop"
+        state: present
+      when: ansible_facts['distribution'] == "Fedora"
+
+    - name: Install the Debian and Ubuntu KDE Plasma metapackage
+      ansible.builtin.apt:
+        name: "kde-plasma-desktop"
+        state: present
+      when: ansible_facts['distribution'] in ["Debian", "Ubuntu"]

@@ -50,9 +50,6 @@ bootstrap_linux() {
         fedora)
             as_root dnf install -y ansible ca-certificates git
             ;;
-        arch)
-            as_root pacman -S --needed --noconfirm ansible ca-certificates git
-            ;;
         *)
             fail "Unsupported Linux distribution: ${ID:-unknown}."
             ;;
@@ -98,8 +95,8 @@ has_required_collection_modules() {
         awk '
             $1 == "community.general.homebrew" { homebrew = 1 }
             $1 == "community.general.homebrew_cask" { cask = 1 }
-            $1 == "community.general.pacman" { pacman = 1 }
-            END { exit !(homebrew && cask && pacman) }
+            $1 == "community.general.copr" { copr = 1 }
+            END { exit !(homebrew && cask && copr) }
         '
 }
 

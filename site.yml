@@ -2,7 +2,15 @@
   hosts: localhost
   vars_files:
     - "vars/packages.yml"
+    - ["vars/role_local.yml", "vars/role_default.yml"]
   tasks:
+    - name: Require a supported Linux distribution
+      ansible.builtin.assert:
+        that: ansible_facts['distribution'] in linux_distro_packages
+        fail_msg: "Supported Linux distributions are {{ linux_distro_packages.keys() | join(', ') }}."
+        quiet: true
+      when: ansible_facts['system'] == "Linux"
+
     - name: Check Ubuntu package repositories
       when: ansible_facts['distribution'] == "Ubuntu"
       block:
@@ -36,6 +44,29 @@
         state: present
       when: ansible_facts['system'] == "Linux"
       become: true
+
+    - name: Install SSH server
+      ansible.builtin.import_role:
+        name: ssh_server
+      when: ansible_facts['system'] == "Linux"
+
+    - name: Install optional Linux features
+      when: ansible_facts['system'] == "Linux"
+      block:
+        - name: Install KDE Plasma
+          ansible.builtin.import_role:
+            name: kde
+          when: device_setup_kde | default(false) | bool
+
+        - name: Install libvirt
+          ansible.builtin.import_role:
+            name: libvirt
+          when: device_setup_libvirt | default(false) | bool
+
+        - name: Install Linux desktop apps
+          ansible.builtin.import_role:
+            name: desktop_apps
+          when: device_setup_desktop_apps | default(false) | bool
 
     - name: Install Homebrew
       ansible.builtin.include_role:

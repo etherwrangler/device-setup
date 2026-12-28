@@ -14,7 +14,6 @@ linux_common_packages:
   - "zsh"
 
 linux_distro_packages:
-  Archlinux: []
   Debian: []
   Fedora: []
   Ubuntu: []

@@ -1,0 +1,20 @@
+---
+- name: Install desktop virtualization packages
+  become: true
+  block:
+    - name: Install the Fedora virtualization group
+      ansible.builtin.dnf:
+        name: "@virtualization"
+        state: present
+      when: ansible_facts['distribution'] == "Fedora"
+
+    - name: Install desktop virtualization packages on Debian and Ubuntu
+      ansible.builtin.apt:
+        name:
+          - "dnsmasq-base"
+          - "libvirt-daemon-system"
+          - "qemu-system"
+          - "virt-manager"
+          - "virt-viewer"
+        state: present
+      when: ansible_facts['distribution'] in ["Debian", "Ubuntu"]

@@ -1,0 +1,10 @@
+---
+- name: Install Fedora desktop apps
+  ansible.builtin.import_tasks: fedora.yml
+  when: ansible_facts['distribution'] == "Fedora"
+  become: true
+
+- name: Install Debian and Ubuntu desktop apps
+  ansible.builtin.import_tasks: debian.yml
+  when: ansible_facts['distribution'] in ["Debian", "Ubuntu"]
+  become: true

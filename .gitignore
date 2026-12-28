@@ -10,3 +10,4 @@ $RECYCLE.BIN/
 # Project Specific
 .venv/
 .temp/
+/vars/role_local.yml
