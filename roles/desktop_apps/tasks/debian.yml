@@ -32,7 +32,6 @@
     name:
       - code
       - "{{ 'firefox-esr' if ansible_facts['distribution'] == 'Debian' else 'firefox' }}"
-      - remmina
       - wezterm
     state: present
     update_cache: true

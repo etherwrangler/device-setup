@@ -50,7 +50,8 @@ cp vars/role_default.yml vars/role_local.yml
 ```
 
 - `device_setup_desktop_apps` installs various desktop applications.
-- `device_setup_kde` installs KDE Plasma.
+- `device_setup_kde` installs KDE Plasma, the KRDC remote desktop client, and
+  CUPS printing with KDE printer settings.
 - `device_setup_libvirt` installs libvirt and its desktop management tools.
 
 After provisioning, load Homebrew in your current shell so you can run chezmoi.

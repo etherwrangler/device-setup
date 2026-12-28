@@ -1,15 +1,31 @@
 ---
-- name: Install KDE Plasma packages
+- name: Set up KDE Plasma
   become: true
+  when: ansible_facts['distribution'] in ["Debian", "Fedora", "Ubuntu"]
   block:
-    - name: Install the Fedora KDE desktop group
+    - name: Install KDE Plasma, KRDC, and printing support on Fedora
       ansible.builtin.dnf:
-        name: "@kde-desktop"
+        name:
+          - "@kde-desktop"
+          - cups
+          - krdc
+          - plasma-print-manager
         state: present
       when: ansible_facts['distribution'] == "Fedora"
 
-    - name: Install the Debian and Ubuntu KDE Plasma metapackage
+    - name: Install KDE Plasma, KRDC, and printing support on Debian and Ubuntu
       ansible.builtin.apt:
-        name: "kde-plasma-desktop"
+        name:
+          - cups
+          - kde-plasma-desktop
+          - krdc
+          - print-manager
         state: present
       when: ansible_facts['distribution'] in ["Debian", "Ubuntu"]
+
+    - name: Enable the CUPS socket for on-demand printing
+      ansible.builtin.systemd_service:
+        name: cups.socket
+        enabled: true
+        state: started
+      when: ansible_facts['service_mgr'] == "systemd"

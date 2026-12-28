@@ -25,6 +25,5 @@
     name:
       - code
       - firefox
-      - remmina
       - wezterm
     state: present
