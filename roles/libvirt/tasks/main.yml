@@ -1,10 +1,14 @@
 ---
 - name: Install desktop virtualization packages
   become: true
+  when: ansible_facts['distribution'] in ["Debian", "Fedora", "Ubuntu"]
   block:
     - name: Install the Fedora virtualization group
       ansible.builtin.dnf:
-        name: "@virtualization"
+        name:
+          - "@virtualization"
+          - "swtpm"
+          - "swtpm-tools"
         state: present
       when: ansible_facts['distribution'] == "Fedora"
 
@@ -14,7 +18,24 @@
           - "dnsmasq-base"
           - "libvirt-daemon-system"
           - "qemu-system"
+          - "swtpm"
+          - "swtpm-tools"
           - "virt-manager"
           - "virt-viewer"
         state: present
       when: ansible_facts['distribution'] in ["Debian", "Ubuntu"]
+
+    - name: Install UEFI firmware for native guests
+      vars:
+        libvirt_uefi_packages:
+          Debian:
+            aarch64: qemu-efi-aarch64
+            x86_64: ovmf
+          RedHat:
+            aarch64: edk2-aarch64
+            x86_64: edk2-ovmf
+        libvirt_uefi_package: "{{ libvirt_uefi_packages[ansible_facts['os_family']].get(ansible_facts['architecture'], '') }}"
+      ansible.builtin.package:
+        name: "{{ libvirt_uefi_package }}"
+        state: present
+      when: libvirt_uefi_package | length > 0
