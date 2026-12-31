@@ -72,6 +72,8 @@ just run
 ```
 
 `just req` installs the Ansible Galaxy collections listed in `requirements.yml`.
+`just update` fast-forwards the checkout from its upstream branch and then
+upgrades the collections in the updated requirements file.
 
 ## Optional Linux features
 
@@ -92,7 +94,7 @@ roles to the base setup. `just run all` adds all roles supported by the host.
 - `libvirt` installs libvirt and its desktop management tools.
 
 You can also invoke Ansible directly with
-`ansible-playbook site.yml -K --tags base,kde,libvirt`.
+`ansible-playbook site.yml -i inventory.yml -K --tags base,kde,libvirt`.
 
 After provisioning, load Homebrew in your current shell so you can run chezmoi.
 On Linux, use `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.
