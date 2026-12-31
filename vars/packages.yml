@@ -1,6 +1,5 @@
 ---
 linux_common_packages:
-  - "ansible"
   - "btop"
   - "curl"
   - "git"
@@ -48,7 +47,6 @@ homebrew_common_packages:
   - "zoxide"
 
 homebrew_mac_packages:
-  - "ansible"
   - "btop"
   - "gnu-tar"
   - "htop"

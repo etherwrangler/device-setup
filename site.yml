@@ -2,7 +2,30 @@
   hosts: localhost
   vars_files:
     - "vars/packages.yml"
-    - ["vars/role_local.yml", "vars/role_default.yml"]
+  vars:
+    optional_linux_role_tags: [kde, libvirt, desktop-apps]
+  pre_tasks:
+    - name: Validate the requested provisioning tags
+      ansible.builtin.assert:
+        that:
+          - unknown_tags | length == 0
+          - "'all' not in ansible_run_tags or ansible_run_tags | length == 1"
+        fail_msg: >-
+          Request all on its own, or use a comma-separated list of
+          {{ optional_linux_role_tags | join(', ') }}.
+        quiet: true
+      vars:
+        unknown_tags: "{{ ansible_run_tags | difference(optional_linux_role_tags + ['all', 'base', 'optional_roles']) }}"
+      tags: always
+
+    - name: Require Linux for explicitly selected optional roles
+      ansible.builtin.assert:
+        that: ansible_facts['system'] == "Linux"
+        fail_msg: "The requested optional roles require Linux."
+        quiet: true
+      when: ansible_run_tags | intersect(optional_linux_role_tags) | length > 0
+      tags: always
+
   tasks:
     - name: Require a supported Linux distribution
       ansible.builtin.assert:
@@ -10,9 +33,11 @@
         fail_msg: "Supported Linux distributions are {{ linux_distro_packages.keys() | join(', ') }}."
         quiet: true
       when: ansible_facts['system'] == "Linux"
+      tags: always
 
     - name: Check Ubuntu package repositories
       when: ansible_facts['distribution'] == "Ubuntu"
+      tags: base
       block:
         - name: List Ubuntu APT index components
           ansible.builtin.command:
@@ -31,9 +56,8 @@
             that:
               - "'Ubuntu universe' in ubuntu_apt_index_targets.stdout_lines"
             fail_msg: >-
-              Ubuntu's universe package index is unavailable. Run bootstrap.sh
-              to enable universe and refresh APT, or enable universe in the
-              Ubuntu APT sources and run sudo apt-get update.
+              Ubuntu's universe package index is unavailable. Enable Universe
+              as described in the README and run sudo apt update.
             quiet: true
 
     - name: Install Linux Packages
@@ -44,48 +68,54 @@
         state: present
       when: ansible_facts['system'] == "Linux"
       become: true
+      tags: base
 
     - name: Install SSH server
       ansible.builtin.import_role:
         name: ssh_server
       when: ansible_facts['system'] == "Linux"
+      tags: base
 
     - name: Install optional Linux features
       when: ansible_facts['system'] == "Linux"
+      tags: [never, optional_roles]
       block:
         - name: Install KDE Plasma
           ansible.builtin.import_role:
             name: kde
-          when: device_setup_kde | default(false) | bool
+          tags: kde
 
         - name: Install libvirt
           ansible.builtin.import_role:
             name: libvirt
-          when: device_setup_libvirt | default(false) | bool
+          tags: libvirt
 
         - name: Install Linux desktop apps
           ansible.builtin.import_role:
             name: desktop_apps
-          when: device_setup_desktop_apps | default(false) | bool
+          tags: desktop-apps
 
-    - name: Install Homebrew
-      ansible.builtin.include_role:
-        name: homebrew
+    - name: Set up Homebrew and its packages
+      tags: base
+      block:
+        - name: Install Homebrew
+          ansible.builtin.include_role:
+            name: homebrew
 
-    - name: Install Homebrew Common Packages
-      community.general.homebrew:
-        name: "{{ homebrew_common_packages }}"
-        state: present
-      when: ansible_facts['system'] in ['Linux', 'Darwin']
+        - name: Install Homebrew Common Packages
+          community.general.homebrew:
+            name: "{{ homebrew_common_packages }}"
+            state: present
+          when: ansible_facts['system'] in ['Linux', 'Darwin']
 
-    - name: Install Homebrew macOS Packages
-      community.general.homebrew:
-        name: "{{ homebrew_mac_packages }}"
-        state: present
-      when: ansible_facts['system'] == "Darwin"
+        - name: Install Homebrew macOS Packages
+          community.general.homebrew:
+            name: "{{ homebrew_mac_packages }}"
+            state: present
+          when: ansible_facts['system'] == "Darwin"
 
-    - name: Install Homebrew macOS Casks
-      community.general.homebrew_cask:
-        name: "{{ homebrew_mac_casks }}"
-        state: present
-      when: ansible_facts['system'] == "Darwin"
+        - name: Install Homebrew macOS Casks
+          community.general.homebrew_cask:
+            name: "{{ homebrew_mac_casks }}"
+            state: present
+          when: ansible_facts['system'] == "Darwin"
